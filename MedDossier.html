@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MedDossier</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#f0ede8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;min-height:100vh;}
+textarea{resize:vertical;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;}
+input,textarea,button{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:#c8bfb0;border-radius:4px;}
+.bg-grid{position:fixed;inset:0;background-image:radial-gradient(#c8bfb0 1px,transparent 1px);background-size:28px 28px;opacity:.35;pointer-events:none;z-index:0;}
+.page{max-width:860px;margin:0 auto;padding:32px 20px;position:relative;z-index:1;}
+.app-title{font-family:Georgia,serif;font-size:42px;color:#1a1612;letter-spacing:-1px;line-height:1;}
+.app-sub{font-size:13px;color:#8a7f72;margin-top:4px;font-weight:300;letter-spacing:1px;text-transform:uppercase;}
+.list-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;flex-wrap:wrap;gap:12px;}
+.search-input{width:100%;padding:14px 18px;border-radius:14px;border:1.5px solid #d8d0c4;background:#fff;font-size:14px;color:#1a1612;outline:none;margin-bottom:24px;box-shadow:0 2px 12px rgba(0,0,0,.05);}
+.patient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+.patient-card{background:#fff;border-radius:16px;padding:20px;cursor:pointer;box-shadow:0 2px 16px rgba(0,0,0,.07);border:1.5px solid #e8e2d8;transition:all .2s;animation:fadeIn .3s ease;}
+.patient-card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.12);}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.card-id{font-family:'SF Mono',Consolas,monospace;font-weight:500;font-size:15px;color:#1a1612;}
+.card-meta{font-size:12px;color:#8a7f72;}
+.card-motif{font-size:13px;color:#4a4238;line-height:1.5;margin-bottom:10px;font-weight:300;}
+.card-date{font-size:11px;color:#b0a898;font-family:'SF Mono',Consolas,monospace;}
+.card-follow-badge{display:inline-block;margin-top:8px;font-size:11px;background:#f0ede8;border:1px solid #d8d0c4;border-radius:20px;padding:2px 10px;color:#6b5f52;font-weight:500;}
+.empty-state{text-align:center;padding:80px 0;color:#b0a898;font-family:Georgia,serif;font-style:italic;font-size:18px;}
+.dossier-root{max-width:860px;margin:0 auto;padding:24px 20px 60px;position:relative;z-index:1;}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:10px;}
+.identity-card{background:#1a1612;border-radius:20px;padding:24px;color:#f0ede8;box-shadow:0 8px 32px rgba(0,0,0,.2);}
+.identity-title{font-family:Georgia,serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#8a7f72;margin-bottom:16px;}
+.identity-row{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end;}
+.field-group{display:flex;flex-direction:column;gap:6px;}
+.field-label{font-size:11px;color:#8a7f72;font-weight:500;letter-spacing:1px;text-transform:uppercase;}
+.field-input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 14px;color:#f0ede8;font-size:15px;font-family:'SF Mono',Consolas,monospace;outline:none;width:160px;}
+.gender-row{display:flex;gap:6px;}
+.gender-btn{padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(240,237,232,.5);font-size:13px;cursor:pointer;transition:all .15s;}
+.gender-btn.active{background:rgba(255,255,255,.15);color:#f0ede8;border-color:rgba(255,255,255,.4);}
+.updated-line{margin-top:14px;font-size:11px;color:#5a5248;font-family:'SF Mono',Consolas,monospace;}
+.dict-card{background:#fff;border-radius:20px;padding:24px;border:1.5px solid #e8e2d8;box-shadow:0 2px 16px rgba(0,0,0,.06);}
+.dict-hint{font-size:12px;color:#8a7f72;margin-bottom:14px;font-style:italic;font-family:Georgia,serif;}
+.dict-btn{display:flex;align-items:center;gap:10px;padding:14px 28px;border-radius:14px;border:none;background:linear-gradient(135deg,#2d2520,#4a3f38);color:#f0ede8;font-size:14px;font-weight:600;cursor:pointer;position:relative;box-shadow:0 4px 20px rgba(0,0,0,.2);user-select:none;transition:all .2s;margin-bottom:14px;}
+.dict-btn.recording{background:linear-gradient(135deg,#8b2020,#c0392b);box-shadow:0 4px 28px rgba(192,57,43,.4);}
+.rec-dot{width:8px;height:8px;border-radius:50%;background:#ff6b6b;animation:pulse 1s infinite;display:inline-block;}
+.mic-err{font-size:12px;color:#c0392b;margin-bottom:10px;font-style:italic;}
+.raw-textarea{width:100%;background:#f8f5f0;border:1.5px solid #e0d8ce;border-radius:12px;padding:14px;font-size:14px;color:#1a1612;outline:none;margin-bottom:12px;line-height:1.6;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.organise-btn{background:linear-gradient(135deg,#2d6a4f,#40916c);border:none;border-radius:12px;padding:12px 24px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(45,106,79,.3);transition:opacity .2s;}
+.organise-btn:disabled{opacity:.5;cursor:not-allowed;}
+.organise-offline-btn{background:linear-gradient(135deg,#1a5276,#2471a3);border:none;border-radius:12px;padding:12px 24px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(26,82,118,.3);transition:opacity .2s;}
+.organise-offline-btn:disabled{opacity:.5;cursor:not-allowed;}
+.online-badge{font-size:10px;background:#d4edda;color:#155724;padding:3px 8px;border-radius:20px;font-weight:600;letter-spacing:.5px;}
+.offline-badge{font-size:10px;background:#d1ecf1;color:#0c5460;padding:3px 8px;border-radius:20px;font-weight:600;letter-spacing:.5px;}
+.sections-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.section-block{background:#fff;border-radius:16px;padding:18px;border:1.5px solid #e8e2d8;box-shadow:0 2px 12px rgba(0,0,0,.04);transition:all .2s;}
+.section-block:focus-within{border-color:#2d6a4f;box-shadow:0 4px 20px rgba(45,106,79,.12);}
+.section-icon{font-size:13px;font-weight:600;color:#4a4238;margin-bottom:10px;letter-spacing:.3px;}
+.section-textarea{width:100%;background:#f8f5f0;border:1px solid #e0d8ce;border-radius:10px;padding:10px 12px;font-size:13px;color:#1a1612;outline:none;line-height:1.6;}
+.follow-card{background:#fff;border-radius:20px;padding:24px;border:1.5px solid #e8e2d8;box-shadow:0 2px 16px rgba(0,0,0,.06);}
+.follow-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.follow-input{margin-bottom:16px;display:flex;flex-direction:column;gap:10px;}
+.empty-follow{color:#b0a898;font-size:13px;font-style:italic;font-family:Georgia,serif;padding:20px 0;}
+.follow-item{border-left:3px solid #2d6a4f;padding-left:14px;margin-bottom:14px;animation:fadeIn .3s ease;}
+.fu-date{font-size:11px;color:#8a7f72;font-family:'SF Mono',Consolas,monospace;margin-bottom:4px;}
+.fu-note{font-size:14px;color:#2d2520;line-height:1.6;font-weight:300;}
+.btn-primary{background:#1a1612;border:none;border-radius:10px;padding:10px 20px;color:#f0ede8;font-size:13px;font-weight:600;cursor:pointer;}
+.btn-ghost{background:transparent;border:1.5px solid #d8d0c4;border-radius:10px;padding:9px 16px;color:#4a4238;font-size:13px;font-weight:500;cursor:pointer;}
+.btn-danger{background:#fff0f0;border:1.5px solid #f5c6c6;border-radius:10px;padding:9px 14px;color:#c0392b;font-size:13px;font-weight:600;cursor:pointer;}
+.btn-back{background:transparent;border:none;color:#4a4238;font-size:14px;font-weight:500;cursor:pointer;padding:8px 0;}
+.btn-lang{background:transparent;border:1.5px solid #d8d0c4;border-radius:8px;padding:8px 14px;color:#4a4238;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:1px;}
+.saved-badge{background:#d4edda;color:#155724;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;}
+.flex-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.dossier-sections{display:flex;flex-direction:column;gap:20px;}
+@media print{
+  .no-print{display:none!important;}
+  .bg-grid{display:none!important;}
+  body{background:#fff;}
+  .section-block,.identity-card,.follow-card{box-shadow:none!important;border:1px solid #ddd!important;}
+  .dict-card{display:none!important;}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div id="app"></div>
+<script>
+// ── TRANSLATIONS ──────────────────────────────────────────────────────────────
+const T = {
+  en:{
+    appTitle:"MedDossier",appSub:"Patient Medical Records",lang:"FR",
+    newPatient:"New Patient",search:"Search patients...",noPatients:"No patients yet. Create your first dossier.",
+    back:"Back",save:"Save",deletePatient:"Delete Patient",confirmDelete:"Delete this patient permanently?",
+    dictate:"Tap to Start Recording",dictating:"Recording... Tap to Stop",orType:"or type freely...",
+    organise:"AI Organise (Online)",organising:"Organising...",
+    organiseOffline:"Smart Organise (Offline)",
+    printReport:"Print / PDF",addFollowUp:"Add Follow-Up",followUps:"Follow-Up History",
+    noFollowUps:"No follow-ups yet.",
+    onlineLabel:"ONLINE",offlineLabel:"OFFLINE",
+    sections:{identity:"Patient Identity",motif:"Reason for Visit / Indication",antecedents:"Medical History",
+      chirurgie:"Surgical History",traitements:"Current Medications",imagerie:"Imaging",
+      endoscopie:"Endoscopy",biologie:"Biology / Lab",diagnostic:"Diagnosis / Impression",
+      plan:"Management Plan",notes:"Free Notes"},
+    fields:{id:"Patient ID",age:"Age",gender:"Gender",male:"Male",female:"Female",other:"Other"},
+    micError:"Microphone unavailable. Please type.",saved:"Saved ✓",lastUpdated:"Last updated",
+    dictateHint:"Tap once to start, tap again to stop — AI will organise into sections automatically.",
+  },
+  fr:{
+    appTitle:"MedDossier",appSub:"Dossiers Médicaux Patients",lang:"EN",
+    newPatient:"Nouveau Patient",search:"Rechercher un patient...",noPatients:"Aucun patient. Créez votre premier dossier.",
+    back:"Retour",save:"Enregistrer",deletePatient:"Supprimer le Patient",confirmDelete:"Supprimer définitivement ce patient ?",
+    dictate:"Appuyer pour Dicter",dictating:"Enregistrement... Appuyer pour Arrêter",orType:"ou saisir librement...",
+    organise:"IA Organiser (En ligne)",organising:"Organisation...",
+    organiseOffline:"Organisation Intelligente (Hors ligne)",
+    printReport:"Imprimer / PDF",addFollowUp:"Ajouter un Suivi",followUps:"Historique des Suivis",
+    noFollowUps:"Aucun suivi pour l'instant.",
+    onlineLabel:"EN LIGNE",offlineLabel:"HORS LIGNE",
+    sections:{identity:"Identité du Patient",motif:"Motif / Indication",antecedents:"Antécédents Médicaux",
+      chirurgie:"Antécédents Chirurgicaux",traitements:"Traitements en Cours",imagerie:"Imagerie",
+      endoscopie:"Endoscopie",biologie:"Biologie / Examens",diagnostic:"Diagnostic / Impression",
+      plan:"Plan de Prise en Charge",notes:"Notes Libres"},
+    fields:{id:"ID Patient",age:"Âge",gender:"Genre",male:"Homme",female:"Femme",other:"Autre"},
+    micError:"Microphone indisponible. Veuillez saisir.",saved:"Enregistré ✓",lastUpdated:"Dernière mise à jour",
+    dictateHint:"Appuyez une fois pour démarrer, une fois pour arrêter — l'IA organisera automatiquement.",
+  }
+};
+
+const SECTION_KEYS = ["motif","antecedents","chirurgie","traitements","imagerie","endoscopie","biologie","diagnostic","plan","notes"];
+const SECTION_ICONS = {motif:"🩺",antecedents:"📋",chirurgie:"🔪",traitements:"💊",imagerie:"🖼️",endoscopie:"🔭",biologie:"🧪",diagnostic:"🧠",plan:"📌",notes:"📝"};
+
+// ── OFFLINE KEYWORD MAP (FR + EN) ─────────────────────────────────────────────
+const KEYWORDS = {
+  motif:[
+    // FR — Gastro
+    "motif","indication","raison","consultation","venu pour","adressé","référé","bilan","dépistage",
+    "coloscopie","gastroscopie","colonoscopie","endoscopie","fibroscopie","ogd","ercp","cpre",
+    "rectorragie","méléna","hémorroides","rch","mici","crohn","polype","polypectomie",
+    "dysphagie","épigastralgie","douleur abdominale","brûlure","pyrosis","reflux","gers","nausée","vomissement",
+    "transit","constipation","diarrhée","ballonnement","flatulence","alternance","syndrome de l'intestin",
+    "syndrome occlusif","hémorragie digestive","hématémèse","rghd","anorexie","amaigrissement","perte de poids",
+    // FR — Hépatologie
+    "ictère","jaunisse","ascite","hépatomégalie","splénomégalie","encéphalopathie","varices oesophagiennes",
+    "hépatite","cirrhose","fibrose","stéatose","nash","nafld","foie gras","hépatocarcinome","chc",
+    "cholestase","prurit","lithiase biliaire","colique hépatique","cholécystite","cholangite","csh","cpsp",
+    "hypertension portale","saignement varicel","hémorragie varicel","ponction ascite","tips",
+    // EN — Gastro
+    "reason","indication","referred","presenting","complaint","colonoscopy","gastroscopy",
+    "endoscopy","rectal bleeding","melena","hemorrhoids","ibd","crohn","polyp","polypectomy",
+    "dysphagia","epigastric pain","abdominal pain","heartburn","reflux","gerd","nausea","vomiting",
+    "constipation","diarrhea","bloating","bowel","transit","obstruction","gi bleed","hematemesis","weight loss",
+    // EN — Hepatology
+    "jaundice","ascites","hepatomegaly","splenomegaly","encephalopathy","varices","hepatitis","cirrhosis",
+    "fibrosis","steatosis","nash","nafld","fatty liver","hcc","hepatocellular","cholestasis","pruritus",
+    "gallstone","biliary colic","cholecystitis","cholangitis","portal hypertension","variceal bleeding",
+    "screening","follow up","check","surveillance"
+  ],
+  antecedents:[
+    // FR — Gastro/Hépa
+    "antécédent","atcd","antécédents médicaux",
+    "hépatite b","hépatite c","vhb","vhc","hbsag","anti-vhc","cirrhose","fibrose hépatique","nash","nafld",
+    "stéatohépatite","foie gras","hémochromatose","wilson","cbp","csh","maladie de gilbert","cholelithiase",
+    "crohn","rectocolite","rch","mici","polypes","syndrome de lynch","cancer colorectal","cancer gastrique",
+    "cancer du pancréas","cancer du foie","chc","pancréatite","appendicite","diverticulite",
+    "diabète","obésité","syndrome métabolique","hypertension","hta","dyslipidémie","alcool","tabac","toxique",
+    // EN
+    "history","medical history","hepatitis b","hepatitis c","hbv","hcv","cirrhosis","liver fibrosis",
+    "nash","nafld","fatty liver","hemochromatosis","wilson","pbc","psc","gilbert","cholelithiasis",
+    "crohn","colitis","ibd","lynch syndrome","colorectal cancer","gastric cancer","pancreatic cancer",
+    "liver cancer","hcc","pancreatitis","appendicitis","diverticulitis",
+    "diabetes","obesity","metabolic syndrome","hypertension","dyslipidemia","alcohol","tobacco"
+  ],
+  chirurgie:[
+    // FR — Gastro/Hépa
+    "chirurgie","opération","opéré","intervention","antécédent chirurgical",
+    "cholécystectomie","appendicectomie","gastrectomie","colectomie","hémicolectomie","sigmoïdectomie",
+    "résection rectale","proctectomie","iléostomie","colostomie","stomie","résection hépatique","hépatectomie",
+    "transplantation hépatique","greffe foie","fundoplicature","nissen","bypass gastrique","sleeve","anneau",
+    "whipple","duodéno-pancréatectomie","splénectomie","laparotomie","laparoscopie","coelioscopie",
+    "dérivation bilio-digestive","anastomose","résection","ablation","tips","shunt porto-systémique",
+    // EN
+    "surgery","operation","operated","cholecystectomy","appendectomy","gastrectomy","colectomy",
+    "hemicolectomy","sigmoidectomy","rectal resection","proctectomy","ileostomy","colostomy","stoma",
+    "liver resection","hepatectomy","liver transplant","fundoplication","nissen","gastric bypass","sleeve",
+    "whipple","pancreatectomy","splenectomy","laparotomy","laparoscopy","tips","portosystemic shunt"
+  ],
+  traitements:[
+    // FR — Gastro
+    "traitement","médicament","médicaments","ordonnance","prend","sous","posologie","dose","comprimé",
+    "oméprazole","ipp","pantoprazole","ésoméprazole","lansoprazole","rabéprazole","inexium","mopral",
+    "anti-acide","gaviscon","rennie","antiémétique","métoclopramide","dompéridone","ondansétron",
+    "antispasmodique","spasfon","trimébutine","méverbol","lopéramide","imodium","laxatif","lactulose","duphalac",
+    "mesalazine","pentasa","salofalk","mezavant","azathioprine","imurel","mercaptopurine","méthotrexate",
+    "infliximab","remicade","adalimumab","humira","vedolizumab","entyvio","ustekinumab","stelara",
+    "rifaximine","xifaxan","lactulose","propranolol","nadolol","carvedilol","terlipressine","albumine",
+    "spironolactone","furosémide","aldactone","diurétique",
+    // FR — Hépatologie
+    "tenofovir","entécavir","baraclude","viread","sofosbuvir","harvoni","epclusa","maviret","velpatasvir",
+    "ursodiol","acide ursodésoxycholique","ursolvan","cholestyramine","ribavirine","interféron",
+    "corticoïde","prednisone","prednisolone","azathioprine","mycophénolate","tacrolimus","ciclosporine",
+    // EN
+    "treatment","medication","drug","prescription","taking","dose","tablet",
+    "omeprazole","ppi","pantoprazole","esomeprazole","lansoprazole","rabeprazole",
+    "antacid","antiemetic","metoclopramide","domperidone","ondansetron","antispasmodic","loperamide","laxative",
+    "mesalazine","azathioprine","mercaptopurine","methotrexate","infliximab","adalimumab","vedolizumab","ustekinumab",
+    "rifaximin","lactulose","propranolol","nadolol","carvedilol","terlipressin","albumin","spironolactone","furosemide",
+    "tenofovir","entecavir","sofosbuvir","ursodiol","ursodeoxycholic","cholestyramine","ribavirin","interferon",
+    "corticosteroid","prednisone","prednisolone","tacrolimus","cyclosporine","mycophenolate",
+    "anticoagulant","aspirin","statin","antibiotic","chemotherapy","immunosuppressant"
+  ],
+  imagerie:[
+    // FR — Gastro/Hépa
+    "scanner","tdm","tomodensitométrie","irm","échographie","echo abdo","écho abdominale",
+    "échographie hépatique","échographie biliaire","écho doppler hépatique","fibroscan","élastographie",
+    "irm hépatique","irm biliaire","cholangio-irm","bili-irm","pet scan","scintigraphie",
+    "radio","radiographie","rx","abdomen sans préparation","asp","transit oesophagien","togd",
+    "transit du grêle","entéro-irm","entéro-scanner","coloscopie virtuelle","scanner abdo","scanner thoraco-abdo",
+    "artériographie","angio-scanner","doppler portal","doppler hépatique","angiographie","compte-rendu",
+    "rapport radiologique","résultat scanner","résultat irm","résultat écho",
+    // EN
+    "ct scan","mri","ultrasound","abdominal ultrasound","liver ultrasound","hepatic ultrasound",
+    "fibroscan","elastography","mrcp","liver mri","biliary mri","pet scan","scintigraphy",
+    "x-ray","abdominal xray","barium swallow","small bowel mri","ct colonography","virtual colonoscopy",
+    "angiography","portal doppler","hepatic doppler","radiology report","scan result","echo result"
+  ],
+  endoscopie:[
+    // FR — Gastro complet
+    "endoscopie","gastroscopie","coloscopie","colonoscopie","fibroscopie","ogd","oesogastroduodénoscopie",
+    "oesoscopie","duodénoscopie","rectoscopie","sigmoïdoscopie","rectosigmoïdoscopie",
+    "entéroscopie","entéroscopie double ballon","capsule endoscopique","vidéocapsule",
+    "ercp","cpre","wirsungoscopie","cholangiographie","sphinctérotomie","extraction lithiase","lithiase cbp",
+    "échoendoscopie","écho-endoscopie","eus","ponction écho-guidée","fnb","fna",
+    "polypectomie","mucosectomie","dissection sous-muqueuse","dsm","esd","ems","emc",
+    "hémostase","clips","argon","injection","coagulation","ligature","banding","élastique",
+    "dilatation","bougie","ballonnet","stent","prothèse","drain","naso-biliaire",
+    "biopsie","biopsies","fragments","résultat anatomo-pathologie","anapath","histologie",
+    "chromoendoscopie","nbi","narrow band","endomicroscopie","confocale",
+    // EN
+    "endoscopy","gastroscopy","colonoscopy","fibroscopy","ogd","esophagogastroduodenoscopy","egd",
+    "esophagoscopy","duodenoscopy","rectoscopy","sigmoidoscopy","proctoscopy",
+    "enteroscopy","double balloon","capsule endoscopy","video capsule",
+    "ercp","cholangiography","sphincterotomy","stone extraction","common bile duct stone",
+    "endoscopic ultrasound","eus","fine needle","fnb","fna","biopsy",
+    "polypectomy","mucosectomy","endoscopic mucosal resection","emr","endoscopic submucosal dissection","esd",
+    "hemostasis","clips","argon plasma","injection","coagulation","band ligation","banding",
+    "dilation","bougie","balloon","stent","prosthesis","drain","nasobiliary",
+    "histology","pathology","anatomopathology","chromoendoscopy","nbi","narrow band"
+  ],
+  biologie:[
+    // FR — Gastro/Hépa complet
+    "biologie","bilan biologique","bilan hépatique","bilan hématologique",
+    "nfs","numération","hémoglobine","globules rouges","globules blancs","leucocytes","plaquettes","vgm",
+    "créatinine","urée","ionogramme","sodium","potassium","chlore","bicarbonates","bilan rénal",
+    "glycémie","hba1c","insuline","bilan glucidique",
+    "cholestérol","ldl","hdl","triglycérides","bilan lipidique",
+    // Foie
+    "transaminases","alat","tgp","asat","tgo","ggt","gamma gt","phosphatases alcalines","pal","5-nucléotidase",
+    "bilirubine totale","bilirubine directe","bilirubine conjuguée","bilirubine libre","bilirubine indirecte",
+    "albumine","protides totaux","électrophorèse","gammaglobulines","immunoglobulines","igg","iga","igm",
+    "tp","taux de prothrombine","inr","facteur v","tca","fibrinogène","coagulation","bilan coagulation",
+    "ammoniémie","ammoniaque","encéphalopathie",
+    // Hépatites
+    "hbsag","anti-hbs","anti-hbc","hbeag","anti-hbe","adn vhb","charge virale vhb","vhb dna",
+    "anti-vhc","arn vhc","charge virale vhc","génotype vhc","vhc rna",
+    "anti-vha","igm vha","vhd","anti-vhe",
+    // Marqueurs hépa
+    "alphafoetoprotéine","afp","alpha-foetoprotéine","ca 19-9","ca19","cea","ace",
+    "ferritine","coefficient saturation","saturation transferrine","hémochromatose",
+    "céruloplasmine","cuivre urinaire","wilson",
+    "anticorps anti-nucléaires","ana","anti-muscle lisse","anti-lkm1","anti-mitochondrie","ama","panca","anca",
+    "igg4","cbp","csh","hai",
+    // Fibrose
+    "fibroscan","élastométrie","fibrotest","fibromax","score fibrose","score child","score meld","child-pugh",
+    // Divers
+    "crp","vs","procalcitonine","lipase","amylase","pancréatite",
+    "tsh","t4","thyroïde","ferritine","vitamine b12","vitamine d","folates","acide folique",
+    "sérologie","anticorps","psa","marqueurs tumoraux","cytolyse","cholestase","insuffisance hépatique",
+    // EN
+    "blood test","liver function","liver enzymes","full blood count","hemoglobin","platelets","leucocytes",
+    "creatinine","urea","sodium","potassium","glucose","hba1c","cholesterol","triglycerides",
+    "alt","ast","ggt","alkaline phosphatase","bilirubin","direct bilirubin","indirect bilirubin",
+    "albumin","total protein","prothrombin","inr","factor v","fibrinogen","coagulation","ammonia",
+    "hbsag","anti-hbs","anti-hbc","hbeag","hbv dna","viral load hbv",
+    "anti-hcv","hcv rna","viral load hcv","hcv genotype",
+    "afp","alpha-fetoprotein","ca 19-9","cea","ferritin","transferrin saturation",
+    "ceruloplasmin","copper","ana","anti-smooth muscle","anti-lkm","anti-mitochondrial","ama","anca",
+    "igg4","fibroscan","elastometry","fibrotest","child score","meld score","child-pugh",
+    "crp","lipase","amylase","tsh","vitamin b12","vitamin d","folate","tumor marker"
+  ],
+  diagnostic:[
+    // FR — Gastro/Hépa
+    "diagnostic","impression","conclusion","résultat","compatible avec","en faveur","évoque",
+    "suspect","probable","confirmé","positif","négatif","normal","anormal","pathologique",
+    // Gastro
+    "oesophagite","oesophagite peptique","endobrachyoesophage","barrett","achalasie","spasme oesophagien",
+    "ulcère gastrique","ulcère duodénal","ulcère peptique","helicobacter pylori","hp positif","hp négatif",
+    "gastrite","gastrite chronique","gastrite atrophique","métaplasie","dysplasie","adénome","polype",
+    "adénocarcinome gastrique","cancer gastrique","lymphome gastrique","malt",
+    "hernie hiatale","reflux gastro-oesophagien","gers",
+    "mici","crohn","rectocolite hémorragique","rch","colite microscopique","colite collagène","colite lymphocytaire",
+    "diverticulose","diverticulite","appendicite","occlusion","volvulus","invagination",
+    "syndrome de l'intestin irritable","sii","colon irritable","constipation fonctionnelle",
+    "cancer colorectal","adénocarcinome colorectal","polype adénomateux","polype festonné",
+    "hémorragie digestive haute","hémorragie digestive basse","angiodysplasie","ectasie vasculaire",
+    "pancréatite aiguë","pancréatite chronique","cancer pancréas","adénocarcinome pancréatique","tumeur kystique",
+    // Hépatologie
+    "hépatite aiguë","hépatite chronique","hépatite b chronique","hépatite c chronique",
+    "hépatite a","hépatite e","hépatite alcoolique","hépatite médicamenteuse","dili",
+    "stéatose hépatique","stéatohépatite","nash","nafld","mafld",
+    "fibrose hépatique","cirrhose compensée","cirrhose décompensée","cirrhose child a","child b","child c",
+    "ascite","péritonite bactérienne spontanée","pbs","encéphalopathie hépatique",
+    "hypertension portale","varices oesophagiennes","gastropathie","splenomégalie",
+    "carcinome hépatocellulaire","chc","hépatocarcinome","métastase hépatique","cholangiocarcinome",
+    "hépatite auto-immune","hai","cbp","cirrhose biliaire primitive","csh","cholangite sclérosante",
+    "hémochromatose","wilson","déficit alpha 1 antitrypsine","maladie de budd-chiari",
+    "lithiase vésiculaire","cholécystite","cholangite","cholédocholithiase","mirizzi",
+    "insuffisance hépatique","insuffisance hépatocellulaire","syndrome hépato-rénal",
+    // EN — Gastro
+    "esophagitis","peptic esophagitis","barrett esophagus","barrett","achalasia","esophageal spasm",
+    "gastric ulcer","duodenal ulcer","peptic ulcer","helicobacter pylori","h pylori",
+    "gastritis","chronic gastritis","atrophic gastritis","metaplasia","dysplasia","adenoma","polyp",
+    "gastric cancer","gastric adenocarcinoma","gastric lymphoma","malt lymphoma",
+    "hiatal hernia","gerd","reflux",
+    "ibd","crohn disease","ulcerative colitis","microscopic colitis","collagenous colitis","lymphocytic colitis",
+    "diverticulosis","diverticulitis","appendicitis","obstruction","volvulus",
+    "irritable bowel syndrome","ibs","functional constipation",
+    "colorectal cancer","colorectal adenocarcinoma","adenomatous polyp","serrated polyp",
+    "upper gi bleed","lower gi bleed","angiodysplasia",
+    "acute pancreatitis","chronic pancreatitis","pancreatic cancer","pancreatic adenocarcinoma","cystic tumor",
+    // EN — Hepatology
+    "acute hepatitis","chronic hepatitis","chronic hepatitis b","chronic hepatitis c",
+    "hepatitis a","hepatitis e","alcoholic hepatitis","drug-induced liver","dili",
+    "hepatic steatosis","steatohepatitis","nash","nafld","mafld",
+    "liver fibrosis","compensated cirrhosis","decompensated cirrhosis","child a","child b","child c",
+    "ascites","spontaneous bacterial peritonitis","sbp","hepatic encephalopathy",
+    "portal hypertension","esophageal varices","gastropathy","splenomegaly",
+    "hepatocellular carcinoma","hcc","liver metastasis","cholangiocarcinoma",
+    "autoimmune hepatitis","aih","pbc","primary biliary cholangitis","psc","primary sclerosing cholangitis",
+    "hemochromatosis","wilson disease","alpha 1 antitrypsin","budd chiari",
+    "gallstone","cholecystitis","cholangitis","choledocholithiasis",
+    "liver failure","hepatorenal syndrome","hepatopulmonary syndrome"
+  ],
+  plan:[
+    // FR — Gastro/Hépa
+    "plan","prise en charge","décision","proposer","programmer","planifier","prévoir","recommande",
+    "prescrire","hospitaliser","référer","adresser","transfert","urgence",
+    "contrôle dans","surveillance","suivi dans","prochain rendez-vous","prochaine consultation",
+    "coloscopie dans","gastroscopie dans","endoscopie prévue","fibroscopie prévue",
+    "résection","polypectomie","mucosectomie","dsm","esd","hémostase","ligature",
+    "ercp prévu","sphinctérotomie prévue","drainage prévu",
+    "opérer","opération prévue","chirurgie prévue","transplantation","greffe",
+    "bilan complémentaire","nouveaux examens","reconvoquer","réévaluer","scanner prévu","irm prévue","écho prévue",
+    "traitement antiviral","initier traitement","modifier traitement","arrêter traitement",
+    "régime","sevrage alcoolique","sevrage tabagique","perte de poids","activité physique",
+    "ponction d'ascite","paracentèse","tips prévu","ligature varices","prophylaxie",
+    "antibiothérapie","albumine","terlipressine","noradrenaline","réhydratation","hospitalisation soins intensifs",
+    // EN
+    "plan","management","decision","propose","schedule","recommend","prescribe","hospitalize","refer","transfer","urgent",
+    "follow up in","next appointment","next visit","next endoscopy",
+    "colonoscopy in","gastroscopy in","endoscopy planned","ercp planned","sphincterotomy planned",
+    "polypectomy","mucosectomy","emr","esd","hemostasis","band ligation",
+    "surgery planned","transplantation","liver transplant",
+    "further workup","reassess","review","ct planned","mri planned","ultrasound planned",
+    "antiviral therapy","start treatment","modify treatment","stop treatment",
+    "diet","alcohol cessation","smoking cessation","weight loss","physical activity",
+    "paracentesis","ascites drainage","tips","variceal ligation","prophylaxis",
+    "antibiotic","albumin","terlipressin","norepinephrine","rehydration","icu"
+  ],
+  notes:[
+    // FR
+    "note","remarque","commentaire","observation","précision","à noter","important","attention","patient dit",
+    "patient rapporte","patient signale","patient mentionne","contexte","social","familial","antécédent familial",
+    // EN
+    "note","remark","comment","observation","patient reports","patient mentions","context","family history","social"
+  ]
+};
+
+// ── MEDICAL AUTOCORRECT DICTIONARY ──────────────────────────────────────────
+// Keys = what Speech Recognition hears, Values = correct medical term
+const AUTOCORRECT = {
+  // ── MALADIES INFLAMMATOIRES (MICI) ──
+  "crone":"Crohn","krone":"Crohn","crown":"Crohn","crône":"Crohn","chrone":"Crohn","kron":"Crohn","krohn":"Crohn",
+  "rectocolite":"rectocolite hémorragique","rch":"RCH","mici":"MICI","ibd":"IBD",
+  "colite de crohn":"maladie de Crohn","maladie de crone":"maladie de Crohn",
+  "colite microscopique":"colite microscopique","colite collagène":"colite collagène",
+  "poussée":"poussée","rémission":"rémission",
+
+  // ── MÉDICAMENTS IBD ──
+  "mesa lazine":"Mésalazine","mesalazine":"Mésalazine","mésalazine":"Mésalazine",
+  "mesa lazin":"Mésalazine","mesalin":"Mésalazine","messalazine":"Mésalazine",
+  "pentasa":"Pentasa","salofalk":"Salofalk","mezavant":"Mezavant",
+  "azathioprine":"Azathioprine","azatioprine":"Azathioprine","azathio":"Azathioprine",
+  "imurel":"Imurel","6mp":"6-MP","mercapto":"Mercaptopurine","mercaptopurine":"Mercaptopurine",
+  "methotrexate":"Méthotrexate","méthotrexate":"Méthotrexate","methothrexate":"Méthotrexate",
+  "infliximab":"Infliximab","inflixilab":"Infliximab","infliximabe":"Infliximab",
+  "remicade":"Rémicade","rémicade":"Rémicade","remicad":"Rémicade",
+  "adalimumab":"Adalimumab","adalimulab":"Adalimumab","adalimumabe":"Adalimumab",
+  "humira":"Humira","youmira":"Humira",
+  "vedolizumab":"Védolizumab","védolizumab":"Védolizumab","vedolizulab":"Védolizumab","vedo":"Védolizumab",
+  "entyvio":"Entyvio","antivio":"Entyvio","entivia":"Entyvio",
+  "ustekinumab":"Ustékinumab","ustékinumab":"Ustékinumab","ustekinulab":"Ustékinumab",
+  "stelara":"Stelara","stellara":"Stelara","stélara":"Stelara",
+  "risankizumab":"Risankizumab","rizankizumab":"Risankizumab","skyrizi":"Skyrizi",
+  "filgotinib":"Filgotinib","jyseleca":"Jyseleca",
+  "upadacitinib":"Upadacitinib","rinvoq":"Rinvoq",
+  "tofacitinib":"Tofacitinib","xeljanz":"Xeljanz",
+  "ozanimod":"Ozanimod","zeposia":"Zeposia",
+  "corticoïde":"corticoïde","cortisone":"cortisone",
+  "prednisone":"Prednisone","prednisolone":"Prednisolone","methylprednisolone":"Méthylprednisolone",
+  "budésonide":"Budésonide","budesonide":"Budésonide","entocort":"Entocort",
+
+  // ── IPP / GASTRITE / ULCÈRE ──
+  "ipp":"IPP","oméprazole":"Oméprazole","omeprazole":"Oméprazole","omeprazo":"Oméprazole",
+  "pantoprazole":"Pantoprazole","pantoprazo":"Pantoprazole","eupantol":"Eupantol","inipomp":"Inipomp",
+  "esoméprazole":"Ésoméprazole","esomeprazole":"Ésoméprazole","inexium":"Inexium",
+  "lansoprazole":"Lansoprazole","lanzoprazole":"Lansoprazole",
+  "rabéprazole":"Rabéprazole","rabeprazole":"Rabéprazole","pariet":"Pariet",
+  "helicobacter":"Helicobacter pylori","helicobacter pylori":"Helicobacter pylori",
+  "hp positif":"HP positif","hp négatif":"HP négatif","h pylori":"H. pylori",
+  "triple thérapie":"triple thérapie","quadruple thérapie":"quadruple thérapie",
+  "claritromycine":"Clarithromycine","clarithromycine":"Clarithromycine",
+  "amoxicilline":"Amoxicilline","métronidazole":"Métronidazole","metronidazole":"Métronidazole",
+  "bismuth":"Bismuth","pylera":"Pylera",
+  "oesophagite":"Œsophagite","esophagite":"Œsophagite","oesophagite peptique":"Œsophagite peptique",
+  "barrett":"Endobrachyœsophage (Barrett)","endobrachy":"Endobrachyœsophage",
+  "hernie hiatale":"hernie hiatale","reflux":"reflux gastro-œsophagien","rgo":"RGO","gers":"GERD",
+  "achalasie":"Achalasie","achalasia":"Achalasie",
+  "ulcere":"ulcère","ulcère gastrique":"ulcère gastrique","ulcère duodénal":"ulcère duodénal",
+  "gastrite":"gastrite","gastrite atrophique":"gastrite atrophique","métaplasie":"métaplasie intestinale",
+
+  // ── ENDOSCOPIE ──
+  "ogd":"OGD","oesogastroduodénoscopie":"Œso-gastro-duodénoscopie","fibroscopie":"fibroscopie",
+  "gastroscopie":"gastroscopie","coloscopie":"coloscopie","colonoscopie":"coloscopie",
+  "rectoscopie":"rectoscopie","sigmoïdoscopie":"sigmoïdoscopie","recto":"rectoscopie",
+  "ercp":"ERCP","cpre":"CPRE","echo endoscopie":"échoendoscopie","eus":"EUS",
+  "échoendoscopie":"échoendoscopie","écho endoscopie":"échoendoscopie",
+  "polypectomie":"polypectomie","mucosectomie":"mucosectomie",
+  "dsm":"DSM","esd":"ESD","dissection sous muqueuse":"dissection sous-muqueuse",
+  "emr":"EMR","résection muqueuse":"résection muqueuse endoscopique",
+  "capsule endoscopique":"capsule endoscopique","vidéocapsule":"vidéocapsule",
+  "entéroscopie":"entéroscopie","double ballon":"entéroscopie double ballon",
+  "chromoendoscopie":"chromoendoscopie","nbi":"NBI","narrow band":"NBI",
+  "biopsie":"biopsie","biopsies":"biopsies","anapath":"anatomopathologie",
+  "hémostase":"hémostase","ligature":"ligature élastique","banding":"banding",
+  "dilatation":"dilatation","stent":"stent","prothèse":"prothèse",
+  "sphinctérotomie":"sphinctérotomie","extraction lithiase":"extraction de lithiase",
+  "clip":"clip","argon":"coagulation à l'argon",
+  "préparation":"préparation colique","kleanprep":"Klean-Prep","moviprep":"MoviPrep",
+
+  // ── HÉPATOLOGIE ──
+  "hépatite b":"hépatite B","hepatite b":"hépatite B","vhb":"VHB","hbv":"HBV",
+  "hépatite c":"hépatite C","hepatite c":"hépatite C","vhc":"VHC","hcv":"HCV",
+  "hépatite a":"hépatite A","hépatite e":"hépatite E",
+  "cirrhose":"cirrhose","child pugh":"Child-Pugh","child a":"Child A","child b":"Child B","child c":"Child C",
+  "meld":"score MELD","score meld":"score MELD",
+  "nash":"NASH","nafld":"NAFLD","mafld":"MAFLD","stéatose":"stéatose hépatique","foie gras":"stéatose hépatique",
+  "fibroscan":"FibroScan","élastométrie":"élastométrie hépatique","fibrotest":"FibroTest",
+  "varices oesophagiennes":"varices œsophagiennes","varices esophagiennes":"varices œsophagiennes",
+  "vo":"VO","hypertension portale":"hypertension portale","htp":"HTP",
+  "ascite":"ascite","ponction ascite":"ponction d'ascite","paracentèse":"paracentèse",
+  "pbs":"PBS","péritonite bactérienne":"péritonite bactérienne spontanée",
+  "encéphalopathie":"encéphalopathie hépatique","encephalopathie":"encéphalopathie hépatique",
+  "tips":"TIPS","shunt":"shunt porto-systémique",
+  "chc":"CHC","hépatocarcinome":"carcinome hépatocellulaire","hcc":"HCC",
+  "cholangiocarcinome":"cholangiocarcinome","métastase hépatique":"métastase hépatique",
+  "cbp":"CBP","cirrhose biliaire":"CBP (cholangite biliaire primitive)",
+  "csh":"CSH","cholangite sclérosante":"cholangite sclérosante primitive",
+  "hai":"HAI","hépatite auto immune":"hépatite auto-immune","hépatite auto-immune":"hépatite auto-immune",
+  "hémochromatose":"hémochromatose","wilson":"maladie de Wilson",
+  "tenofovir":"Ténofovir","ténofovir":"Ténofovir","viread":"Viread",
+  "entecavir":"Entécavir","entécavir":"Entécavir","baraclude":"Baraclude",
+  "sofosbuvir":"Sofosbuvir","velpatasvir":"Velpatasvir","epclusa":"Epclusa",
+  "glecaprevir":"Glékaprévir","pibrentasvir":"Pibrentasvir","maviret":"Maviret",
+  "ursodiol":"Acide ursodésoxycholique","audc":"AUDC","ursolvan":"Ursolvan",
+  "propranolol":"Propranolol","nadolol":"Nadolol","carvedilol":"Carvédilol",
+  "terlipressine":"Terlipressine","albumine":"Albumine","noradrenaline":"Noradrénaline",
+  "spironolactone":"Spironolactone","aldactone":"Aldactone","furosémide":"Furosémide","lasix":"Lasix",
+  "rifaximine":"Rifaximine","xifaxan":"Xifaxan",
+
+  // ── IMAGERIE ──
+  "scanner":"scanner","tdm":"TDM","tomodensitométrie":"TDM",
+  "irm":"IRM","mri":"IRM","entero irm":"entéro-IRM","entéro irm":"entéro-IRM",
+  "entero scanner":"entéro-scanner","entéro scanner":"entéro-scanner",
+  "bili irm":"bili-IRM","cholangio irm":"cholangio-IRM","mrcp":"MRCP",
+  "echo":"échographie","écho":"échographie","echographie":"échographie",
+  "echo abdo":"échographie abdominale","écho abdo":"échographie abdominale",
+  "fibroscan":"FibroScan","pet scan":"PET-scan","scintigraphie":"scintigraphie",
+  "asp":"ASP (abdomen sans préparation)","radio":"radiographie",
+  "doppler":"doppler","doppler portal":"doppler portal","doppler hépatique":"doppler hépatique",
+
+  // ── BIOLOGIE ──
+  "nfs":"NFS","numération":"numération formule sanguine","formule sanguine":"NFS",
+  "hémoglobine":"hémoglobine","plaquettes":"plaquettes","leucocytes":"leucocytes",
+  "crp":"CRP","vs":"VS","procalcitonine":"procalcitonine",
+  "alat":"ALAT","tgp":"TGP","asat":"ASAT","tgo":"TGO",
+  "ggt":"GGT","gamma gt":"GGT","phosphatases alcalines":"phosphatases alcalines","pal":"PAL",
+  "bilirubine":"bilirubine","bilirubine totale":"bilirubine totale",
+  "bilirubine directe":"bilirubine directe","bilirubine indirecte":"bilirubine indirecte",
+  "tp":"TP (taux de prothrombine)","inr":"INR","facteur v":"facteur V",
+  "albumine":"albumine","protides":"protides totaux",
+  "hbsag":"HBsAg","anti hbs":"anti-HBs","anti hbc":"anti-HBc","hbeag":"HBeAg",
+  "charge virale":"charge virale","adn vhb":"ADN VHB","arn vhc":"ARN VHC",
+  "anti vhc":"anti-VHC","génotype":"génotype VHC",
+  "afp":"AFP (alphafœtoprotéine)","alpha foetoprotéine":"alphafœtoprotéine",
+  "ca 19 9":"CA 19-9","ca199":"CA 19-9","ace":"ACE","cea":"CEA",
+  "ferritine":"ferritine","saturation transferrine":"saturation de la transferrine",
+  "lipase":"lipase","amylase":"amylase",
+  "créatinine":"créatinine","urée":"urée","ionogramme":"ionogramme",
+  "sodium":"natrémie","potassium":"kaliémie","bicarbonates":"bicarbonates",
+  "glycémie":"glycémie","hba1c":"HbA1c","cholestérol":"cholestérol","ldl":"LDL","hdl":"HDL",
+  "tsh":"TSH","vitamine d":"vitamine D","vitamine b12":"vitamine B12",
+  "ana":"ANA","anti muscle lisse":"anti-muscle lisse","anti lkm":"anti-LKM1",
+  "anti mitochondrie":"anti-mitochondrie","ama":"AMA","anca":"ANCA","panca":"pANCA","igg4":"IgG4",
+  "ammoniémie":"ammoniémie","ammoniaque":"ammoniémie",
+  "score child":"score Child-Pugh","score meld":"score MELD",
+
+  // ── PATHOLOGIES DIGESTIVES ──
+  "diverticulose":"diverticulose","diverticulite":"diverticulite",
+  "appendicite":"appendicite","occlusion":"syndrome occlusif","volvulus":"volvulus",
+  "pancréatite":"pancréatite","pancréatite aiguë":"pancréatite aiguë",
+  "pancréatite chronique":"pancréatite chronique","cancer pancréas":"adénocarcinome pancréatique",
+  "cancer colorectal":"cancer colorectal","adénocarcinome":"adénocarcinome",
+  "polype adénomateux":"polype adénomateux","polype festonné":"polype festonné",
+  "cancer gastrique":"cancer gastrique","lymphome gastrique":"lymphome gastrique","malt":"lymphome MALT",
+  "hémorragie digestive":"hémorragie digestive","rectorragie":"rectorragie","méléna":"méléna",
+  "hémorroïdes":"hémorroïdes","fissure anale":"fissure anale","fistule anale":"fistule anale",
+  "syndrome de l intestin irritable":"syndrome de l'intestin irritable","sii":"SII","ibs":"SII",
+
+  // ── CHIRURGIE DIGESTIVE ──
+  "cholécystectomie":"cholécystectomie","appendicectomie":"appendicectomie",
+  "gastrectomie":"gastrectomie","colectomie":"colectomie","hémicolectomie":"hémicolectomie",
+  "sigmoïdectomie":"sigmoïdectomie","résection rectale":"résection rectale",
+  "proctectomie":"proctectomie","iléostomie":"iléostomie","colostomie":"colostomie","stomie":"stomie",
+  "résection hépatique":"résection hépatique","hépatectomie":"hépatectomie",
+  "transplantation hépatique":"transplantation hépatique","greffe foie":"greffe de foie",
+  "whipple":"intervention de Whipple","duodéno pancréatectomie":"duodéno-pancréatectomie",
+  "sleeve":"sleeve gastrectomie","bypass gastrique":"bypass gastrique",
+  "fundoplicature":"fundoplicature","nissen":"fundoplicature de Nissen",
+  "laparoscopie":"laparoscopie","coelioscopie":"cœlioscopie","laparotomie":"laparotomie",
+  "anastomose":"anastomose","iléo anale":"anastomose iléo-anale","poche":"poche iléo-anale",
+
+  // ── TERMES CLINIQUES GÉNÉRAUX ──
+  "dysphagie":"dysphagie","odynophagie":"odynophagie","pyrosis":"pyrosis",
+  "épigastralgie":"épigastralgie","douleur abdominale":"douleur abdominale",
+  "nausée":"nausée","vomissement":"vomissement","diarrhée":"diarrhée",
+  "constipation":"constipation","ballonnement":"ballonnement","alternance":"alternance transit",
+  "anorexie":"anorexie","amaigrissement":"amaigrissement","perte de poids":"perte de poids",
+  "ictère":"ictère","jaunisse":"ictère","prurit":"prurit","asthénie":"asthénie",
+  "fièvre":"fièvre","douleur hypochondre droit":"douleur hypochondre droit",
+  "hépatomégalie":"hépatomégalie","splénomégalie":"splénomégalie",
+  "antécédent":"antécédent","atcd":"ATCD","traitement en cours":"traitement en cours",
+  "allergie":"allergie","intolérance":"intolérance",
+  "diabète":"diabète","hypertension":"hypertension artérielle","hta":"HTA",
+  "dyslipidémie":"dyslipidémie","obésité":"obésité","tabac":"tabagisme","alcool":"consommation d'alcool",
+
+  // ── ANGLAIS MÉDICAL ──
+  "inflammatory bowel disease":"Inflammatory Bowel Disease (IBD)",
+  "ulcerative colitis":"Ulcerative Colitis","uc":"UC",
+  "crohn disease":"Crohn's Disease","crohns":"Crohn's Disease",
+  "upper endoscopy":"Upper Endoscopy (OGD)","lower endoscopy":"Lower Endoscopy (Colonoscopy)",
+  "liver function tests":"Liver Function Tests (LFTs)","lfts":"LFTs",
+  "complete blood count":"Complete Blood Count (CBC)","cbc":"CBC",
+  "computed tomography":"CT Scan","magnetic resonance":"MRI",
+  "hepatocellular carcinoma":"Hepatocellular Carcinoma (HCC)",
+  "portal hypertension":"Portal Hypertension",
+  "spontaneous bacterial peritonitis":"Spontaneous Bacterial Peritonitis (SBP)",
+  "hepatic encephalopathy":"Hepatic Encephalopathy",
+  "esophageal varices":"Esophageal Varices",
+  "non alcoholic fatty liver":"Non-Alcoholic Fatty Liver Disease (NAFLD)",
+  "primary biliary cholangitis":"Primary Biliary Cholangitis (PBC)",
+  "primary sclerosing cholangitis":"Primary Sclerosing Cholangitis (PSC)",
+  "autoimmune hepatitis":"Autoimmune Hepatitis (AIH)",
+};
+
+function applyAutocorrect(text){
+  let result = text;
+  // Sort by length descending to match longer phrases first
+  const entries = Object.entries(AUTOCORRECT).sort((a,b)=>b[0].length-a[0].length);
+  entries.forEach(([wrong, correct])=>{
+    const regex = new RegExp('(?:^|\\s)' + wrong.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '(?=\\s|$|[.,;:?!])', 'gi');
+    result = result.replace(regex, correct);
+  });
+  return result;
+}
+
+// ── OFFLINE ORGANISE ──────────────────────────────────────────────────────────
+function organiseOffline(text) {
+  const lower = text.toLowerCase();
+  const result = {};
+  SECTION_KEYS.forEach(k => result[k] = "");
+
+  // Split text into sentences/fragments
+  const fragments = text.split(/[.;,\n]+/).map(s=>s.trim()).filter(s=>s.length>3);
+
+  fragments.forEach(fragment => {
+    const lf = fragment.toLowerCase();
+    let bestSection = "notes";
+    let bestScore = 0;
+
+    SECTION_KEYS.forEach(key => {
+      let score = 0;
+      KEYWORDS[key].forEach(kw => {
+        if(lf.includes(kw.toLowerCase())) score += kw.length > 6 ? 3 : 1;
+      });
+      if(score > bestScore){ bestScore = score; bestSection = key; }
+    });
+
+    if(result[bestSection]) result[bestSection] += "\n" + fragment;
+    else result[bestSection] = fragment;
+  });
+
+  // Clean up
+  SECTION_KEYS.forEach(k => { result[k] = result[k].trim(); });
+  return result;
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let state = {
+  lang:"fr", view:"list", activeId:null, search:"",
+  patients:[], savedFlash:false,
+  rawText:"", recording:false, organising:false, micError:false,
+  showFollowUp:false, followUpText:"",
+};
+
+function loadPatients(){ try{ return JSON.parse(localStorage.getItem("meddossier_v2")||"[]"); }catch{ return []; } }
+function savePatients(){ localStorage.setItem("meddossier_v2", JSON.stringify(state.patients)); }
+state.patients = loadPatients();
+
+function newPatient(){
+  return { id:Date.now().toString(), patientId:"", age:"", gender:"",
+    createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(),
+    sections:{motif:"",antecedents:"",chirurgie:"",traitements:"",imagerie:"",endoscopie:"",biologie:"",diagnostic:"",plan:"",notes:""},
+    followUps:[] };
+}
+function formatDate(iso){
+  if(!iso) return "";
+  return new Date(iso).toLocaleDateString(undefined,{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function t(){ return T[state.lang]; }
+function getPatient(){ return state.patients.find(p=>p.id===state.activeId)||null; }
+function updatePatient(fn){
+  state.patients = state.patients.map(p=>{
+    if(p.id!==state.activeId) return p;
+    const u = fn({...p, sections:{...p.sections}, followUps:[...(p.followUps||[])]});
+    u.updatedAt = new Date().toISOString();
+    return u;
+  });
+  savePatients(); render();
+}
+
+// ── SPEECH ────────────────────────────────────────────────────────────────────
+let recognition=null, holdTimer=null, _audioCtx=null;
+
+function _silenceBeep(){
+  // Keep an AudioContext running so the browser routes mic audio through it,
+  // which prevents the system "beep" on start/stop on iOS/Safari/Chrome.
+  try{
+    if(!_audioCtx||_audioCtx.state==="closed"){
+      _audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    }
+    if(_audioCtx.state==="suspended") _audioCtx.resume();
+    const gain=_audioCtx.createGain();
+    gain.gain.value=0;
+    gain.connect(_audioCtx.destination);
+    const osc=_audioCtx.createOscillator();
+    osc.connect(gain);
+    osc.start();
+    osc.stop(_audioCtx.currentTime+0.001);
+  }catch(e){}
+}
+
+function startRecording(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ state.micError=true; render(); return; }
+  state.micError=false;
+  _silenceBeep();
+  recognition=new SR();
+  recognition.lang=state.lang==="fr"?"fr-FR":"en-US";
+  recognition.continuous=true; recognition.interimResults=false;
+  recognition.onresult=e=>{
+    const txt=Array.from(e.results).map(x=>x[0].transcript).join(" ");
+    const corrected=applyAutocorrect(txt);
+    state.rawText=(state.rawText?state.rawText+" ":"")+corrected;
+    render();
+  };
+  recognition.onerror=()=>{ state.recording=false; render(); };
+  recognition.onend=()=>{ if(state.recording){ state.recording=false; render(); } };
+  recognition.start();
+  state.recording=true; render();
+}
+function stopRecording(){ _silenceBeep(); recognition&&recognition.stop(); state.recording=false; render(); }
+
+// ── AI ORGANISE (ONLINE) ──────────────────────────────────────────────────────
+async function organiseWithAI(){
+  if(!state.rawText.trim()) return;
+  state.organising=true; render();
+  const sectionNames=SECTION_KEYS.map(k=>`${k}: ${t().sections[k]}`).join("\n");
+  const prompt=state.lang==="fr"
+    ?`Tu es un assistant médical. Voici un texte dicté:\n\n"${state.rawText}"\n\nOrganise dans ces sections (laisse vide si absent):\n${sectionNames}\n\nRéponds UNIQUEMENT en JSON valide avec ces clés: ${SECTION_KEYS.join(", ")}. Pas de markdown.`
+    :`You are a medical assistant. Dictated text:\n\n"${state.rawText}"\n\nOrganise into sections (leave empty if absent):\n${sectionNames}\n\nRespond ONLY in valid JSON with keys: ${SECTION_KEYS.join(", ")}. No markdown.`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})
+    });
+    const data=await res.json();
+    let text=(data.content||[]).map(c=>c.text||"").join("");
+    text=text.replace(/```json|```/g,"").trim();
+    const parsed=JSON.parse(text);
+    updatePatient(p=>({...p,sections:{...p.sections,...parsed}}));
+    state.rawText="";
+  }catch(e){ alert(state.lang==="fr"?"Erreur réseau. Utilisez Organisation Hors ligne.":"Network error. Use Offline Organise."); }
+  state.organising=false; render();
+}
+
+// ── EXPORT / IMPORT ──────────────────────────────────────────────────────────
+function exportData(){
+  const data=JSON.stringify(state.patients,null,2);
+  const blob=new Blob([data],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  const date=new Date().toISOString().slice(0,10);
+  a.href=url; a.download="meddossier-backup-"+date+".json";
+  a.click(); URL.revokeObjectURL(url);
+}
+function importData(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const imported=JSON.parse(e.target.result);
+      if(!Array.isArray(imported)) throw new Error();
+      const existing=state.patients;
+      const existingIds=new Set(existing.map(p=>p.id));
+      const newOnes=imported.filter(p=>!existingIds.has(p.id));
+      state.patients=[...existing,...newOnes];
+      savePatients(); render();
+      alert("✅ Import réussi — "+newOnes.length+" nouveaux dossiers ajoutés.");
+    }catch{ alert("❌ Fichier invalide."); }
+  };
+  reader.readAsText(file);
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render(){
+  const app=document.getElementById("app");
+  app.innerHTML=state.view==="list"?renderList():renderDossier();
+  attachEvents();
+}
+
+function renderList(){
+  const tr=t();
+  const q=state.search.toLowerCase().trim();
+  const filtered=!q?state.patients:state.patients.filter(p=>{
+    if(p.patientId.toLowerCase().includes(q)) return true;
+    if(p.age.toString().includes(q)) return true;
+    if(p.gender&&p.gender.toLowerCase().includes(q)) return true;
+    if(Object.values(p.sections||{}).some(v=>(v||"").toLowerCase().includes(q))) return true;
+    if((p.followUps||[]).some(fu=>(fu.note||"").toLowerCase().includes(q))) return true;
+    return false;
+  });
+  return `<div class="page">
+    <div class="list-header no-print">
+      <div><div class="app-title">${tr.appTitle}</div><div class="app-sub">${tr.appSub}</div></div>
+      <div class="flex-row">
+        <button class="btn-lang" id="btn-lang">${tr.lang}</button>
+        <button class="btn-ghost no-print" id="btn-export">💾 Export</button>
+        <label class="btn-ghost no-print" style="cursor:pointer;display:flex;align-items:center;gap:4px;">📂 Import<input type="file" id="btn-import" accept=".json" style="display:none"/></label>
+        <button class="btn-primary" id="btn-new">+ ${tr.newPatient}</button>
+      </div>
+    </div>
+    <input class="search-input no-print" id="search-input" placeholder="${tr.search}" value="${escHtml(state.search)}"/>
+    ${filtered.length===0
+      ?`<div class="empty-state">${tr.noPatients}</div>`
+      :`<div class="patient-grid">${filtered.map(p=>renderCard(p,tr)).join("")}</div>`
+    }
+  </div>`;
+}
+
+function renderCard(p,tr){
+  const motif=p.sections?.motif||"";
+  const q=state.search.toLowerCase().trim();
+  // Find which section matched the search
+  let matchSnippet="";
+  if(q && !p.patientId.toLowerCase().includes(q) && !p.age.toString().includes(q)){
+    const sectionHit=Object.entries(p.sections||{}).find(([k,v])=>v&&v.toLowerCase().includes(q));
+    if(sectionHit){
+      const [key,val]=sectionHit;
+      const idx=val.toLowerCase().indexOf(q);
+      const start=Math.max(0,idx-30);
+      const snippet=val.slice(start,idx+q.length+40);
+      const icon={"motif":"🩺","antecedents":"📋","chirurgie":"🔪","traitements":"💊","imagerie":"🖼️","endoscopie":"🔭","biologie":"🧪","diagnostic":"🧠","plan":"📌","notes":"📝"}[key]||"📄";
+      matchSnippet=`<div style="font-size:11px;color:#2d6a4f;background:#f0faf4;border-radius:8px;padding:4px 8px;margin-top:6px;">${icon} …${escHtml(snippet.trim())}…</div>`;
+    } else {
+      const fuHit=(p.followUps||[]).find(fu=>fu.note&&fu.note.toLowerCase().includes(q));
+      if(fuHit){
+        const idx=fuHit.note.toLowerCase().indexOf(q);
+        const snippet=fuHit.note.slice(Math.max(0,idx-30),idx+q.length+40);
+        matchSnippet=`<div style="font-size:11px;color:#2d6a4f;background:#f0faf4;border-radius:8px;padding:4px 8px;margin-top:6px;">↩ …${escHtml(snippet.trim())}…</div>`;
+      }
+    }
+  }
+  return `<div class="patient-card" data-id="${p.id}">
+    <div class="card-top">
+      <div class="card-id">${escHtml(p.patientId)||"—"}</div>
+      <div class="card-meta">${p.age?p.age+" ans":""}${p.age&&p.gender?" · ":""}${escHtml(p.gender)}</div>
+    </div>
+    ${motif?`<div class="card-motif">${escHtml(motif.slice(0,100))}${motif.length>100?"…":""}</div>`:""}
+    ${matchSnippet}
+    <div class="card-date">${formatDate(p.updatedAt)}</div>
+    ${p.followUps?.length>0?`<div class="card-follow-badge">↩ ${p.followUps.length} follow-up${p.followUps.length>1?"s":""}</div>`:""}
+  </div>`;
+}
+
+function renderDossier(){
+  const tr=t(); const p=getPatient(); if(!p) return "";
+  return `<div class="dossier-root">
+    <div class="top-bar no-print">
+      <button class="btn-back" id="btn-back">← ${tr.back}</button>
+      <div class="flex-row">
+        ${state.savedFlash?`<span class="saved-badge">${tr.saved}</span>`:""}
+        <button class="btn-lang" id="btn-lang">${tr.lang}</button>
+        <button class="btn-ghost no-print" id="btn-print">🖨 ${tr.printReport}</button>
+        <button class="btn-primary" id="btn-save">${tr.save}</button>
+        <button class="btn-danger" id="btn-delete">✕</button>
+      </div>
+    </div>
+    <div class="dossier-sections">
+      <div class="identity-card">
+        <div class="identity-title">${tr.sections.identity}</div>
+        <div class="identity-row">
+          <div class="field-group">
+            <label class="field-label">${tr.fields.id}</label>
+            <input class="field-input" id="f-patientId" value="${escHtml(p.patientId)}" placeholder="P-00001"/>
+          </div>
+          <div class="field-group">
+            <label class="field-label">${tr.fields.age}</label>
+            <input class="field-input" id="f-age" value="${escHtml(p.age)}" placeholder="45" style="width:80px"/>
+          </div>
+          <div class="field-group">
+            <label class="field-label">${tr.fields.gender}</label>
+            <div class="gender-row">
+              ${["male","female","other"].map(g=>`<button class="gender-btn${p.gender===tr.fields[g]?" active":""}" data-gender="${g}">${tr.fields[g]}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+        <div class="updated-line">${tr.lastUpdated}: ${formatDate(p.updatedAt)}</div>
+      </div>
+
+      <div class="dict-card no-print">
+        <div class="dict-hint">${tr.dictateHint}</div>
+        <button class="dict-btn${state.recording?" recording":""}" id="btn-dict">
+          <span style="font-size:22px">${state.recording?"⏹":"🎙️"}</span>
+          <span>${state.recording?tr.dictating:tr.dictate}</span>
+          ${state.recording?`<span class="rec-dot"></span>`:""}
+        </button>
+        ${state.micError?`<div class="mic-err">${tr.micError}</div>`:""}
+        <textarea class="raw-textarea" id="raw-text" rows="4" placeholder="${tr.orType}">${escHtml(state.rawText)}</textarea>
+        <div class="btn-row">
+          <button class="organise-btn" id="btn-organise" ${state.organising||!state.rawText.trim()?"disabled":""}>
+            🌐 ${state.organising?tr.organising:tr.organise}
+          </button>
+          <button class="organise-offline-btn" id="btn-organise-offline" ${!state.rawText.trim()?"disabled":""}>
+            📴 ${tr.organiseOffline}
+          </button>
+        </div>
+      </div>
+
+      <div class="sections-grid">
+        ${SECTION_KEYS.map(key=>`
+          <div class="section-block">
+            <div class="section-icon">${SECTION_ICONS[key]} ${tr.sections[key]}</div>
+            <textarea class="section-textarea" data-section="${key}" rows="3">${escHtml(p.sections[key]||"")}</textarea>
+          </div>`).join("")}
+      </div>
+
+      <div class="follow-card">
+        <div class="follow-header">
+          <div class="section-icon">↩ ${tr.followUps}</div>
+          <button class="btn-ghost no-print" id="btn-toggle-followup">+ ${tr.addFollowUp}</button>
+        </div>
+        ${state.showFollowUp?`<div class="follow-input no-print">
+          <textarea class="raw-textarea" id="followup-text" rows="3" placeholder="${tr.noFollowUps}">${escHtml(state.followUpText)}</textarea>
+          <button class="btn-primary" id="btn-add-followup">${tr.addFollowUp}</button>
+        </div>`:""}
+        ${!p.followUps||p.followUps.length===0
+          ?`<div class="empty-follow">${tr.noFollowUps}</div>`
+          :[...p.followUps].reverse().map(fu=>`
+            <div class="follow-item">
+              <div class="fu-date">${formatDate(fu.date)}</div>
+              <div class="fu-note">${escHtml(fu.note)}</div>
+            </div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+function escHtml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+// ── EVENTS ────────────────────────────────────────────────────────────────────
+function attachEvents(){
+  const btnLang=document.getElementById("btn-lang");
+  if(btnLang) btnLang.onclick=()=>{ state.lang=state.lang==="en"?"fr":"en"; render(); };
+
+  if(state.view==="list"){
+    document.getElementById("btn-new").onclick=()=>{
+      const p=newPatient(); state.patients.unshift(p);
+      state.activeId=p.id; state.view="dossier";
+      state.rawText=""; state.recording=false; state.showFollowUp=false;
+      savePatients(); render();
+    };
+    document.getElementById("search-input").oninput=e=>{ state.search=e.target.value; render(); };
+    const btnExport=document.getElementById("btn-export");
+    if(btnExport) btnExport.onclick=exportData;
+    const btnImport=document.getElementById("btn-import");
+    if(btnImport) btnImport.onchange=e=>{ if(e.target.files[0]) importData(e.target.files[0]); };
+    document.querySelectorAll(".patient-card").forEach(el=>{
+      el.onclick=()=>{ state.activeId=el.dataset.id; state.view="dossier"; state.rawText=""; state.showFollowUp=false; render(); };
+    });
+  } else {
+    document.getElementById("btn-back").onclick=()=>{ state.view="list"; stopRecording(); render(); };
+    document.getElementById("btn-save").onclick=()=>{
+      const pid=document.getElementById("f-patientId");
+      const age=document.getElementById("f-age");
+      updatePatient(p=>({...p,patientId:pid?pid.value:p.patientId,age:age?age.value:p.age}));
+      state.savedFlash=true; render();
+      setTimeout(()=>{ state.savedFlash=false; render(); },2000);
+    };
+    document.getElementById("btn-delete").onclick=()=>{
+      if(!confirm(t().confirmDelete)) return;
+      state.patients=state.patients.filter(p=>p.id!==state.activeId);
+      state.view="list"; savePatients(); render();
+    };
+    document.getElementById("btn-print").onclick=()=>window.print();
+
+    const pid=document.getElementById("f-patientId");
+    if(pid) pid.onblur=e=>updatePatient(p=>({...p,patientId:e.target.value}));
+    const age=document.getElementById("f-age");
+    if(age) age.onblur=e=>updatePatient(p=>({...p,age:e.target.value}));
+
+    document.querySelectorAll(".gender-btn").forEach(btn=>{
+      btn.onclick=()=>updatePatient(p=>({...p,gender:t().fields[btn.dataset.gender]}));
+    });
+
+    const dictBtn=document.getElementById("btn-dict");
+    if(dictBtn){
+      dictBtn.addEventListener("click",()=>{ if(state.recording) stopRecording(); else startRecording(); });
+    }
+
+    const rawTA=document.getElementById("raw-text");
+    if(rawTA) rawTA.oninput=e=>{ state.rawText=e.target.value; };
+
+    const orgBtn=document.getElementById("btn-organise");
+    if(orgBtn) orgBtn.onclick=organiseWithAI;
+
+    const orgOffBtn=document.getElementById("btn-organise-offline");
+    if(orgOffBtn) orgOffBtn.onclick=()=>{
+      if(!state.rawText.trim()) return;
+      const result=organiseOffline(state.rawText);
+      updatePatient(p=>({...p,sections:{...p.sections,...Object.fromEntries(
+        Object.entries(result).filter(([k,v])=>v.trim())
+      )}}));
+      state.rawText=""; render();
+    };
+
+    document.querySelectorAll(".section-textarea").forEach(ta=>{
+      ta.onblur=e=>{ const key=e.target.dataset.section; updatePatient(p=>({...p,sections:{...p.sections,[key]:e.target.value}})); };
+    });
+
+    const toggleFU=document.getElementById("btn-toggle-followup");
+    if(toggleFU) toggleFU.onclick=()=>{ state.showFollowUp=!state.showFollowUp; render(); };
+    const fuText=document.getElementById("followup-text");
+    if(fuText){ fuText.oninput=e=>{ state.followUpText=e.target.value; }; }
+    const addFU=document.getElementById("btn-add-followup");
+    if(addFU) addFU.onclick=()=>{
+      if(!state.followUpText.trim()) return;
+      updatePatient(p=>({...p,followUps:[...(p.followUps||[]),{date:new Date().toISOString(),note:state.followUpText.trim()}]}));
+      state.followUpText=""; state.showFollowUp=false; render();
+    };
+  }
+}
+
+render();
+</script>
+</body>
+</html>
